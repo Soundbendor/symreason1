@@ -1,4 +1,4 @@
-
+# bad scale degree progressions 7,2; 7,4; 2,6; 5,2; 2,1 
 bass_note_arr = ['c3', 'cs3', 'd3', 'ds3', 'e3', 'f3', 'fs3', 'g3', 'gs3', 'a3', 'as3', 'b3']
 
 triads = {
@@ -84,4 +84,7 @@ def invert_triad(triad, inv):
         return ([triad[-1]] + [triad[0] + 12, triad[1] + 12])
     else:
         return triad
+
+
+
 
