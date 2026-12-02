@@ -20,12 +20,22 @@ import os, sys, time, argparse, copy
 
 SEED = 39
 BATCH_SIZE = 512
-MIDI_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi')
-MIDI_CSV_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_csv')
 GRAPH_FOLDER = os.path.join(Path(__file__).resolve().parent, 'graph')
 SHARE_PATH = os.path.join(os.sep, 'nfs','hpc', 'share', 'kwand') 
-ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_acts')
 MODEL_FOLDER = os.path.join(SHARE_PATH, 'symreason1_model')
+MIDI_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi')
+MIDI_CSV_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_csv')
+ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_acts')
+
+MIDI_NOISY_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy')
+MIDI_NOISY_CSV_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy_csv')
+ACT_NOISY_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_acts')
+
+CONFMAT_FOLDER = 'confmat'
+CONFMAT_NOISY_FOLDER = 'confmat_noisy'
+RES_CSV_FOLDER = 'res_csv'
+RES_NOISY_CSV_FOLDER = 'res_noisy_csv'
+
 
 def set_torch_seed(seed):
     torch.manual_seed(seed)
@@ -202,7 +212,8 @@ if __name__ == "__main__":
     parser.add_argument("-rs", "--restart_study", type=strtobool, default=False, help="force restart of optuna study")
     parser.add_argument("-bc", "--by_category", type=strtobool, default=False, help="by category")
     parser.add_argument("-cu", "--use_cuda", type=strtobool, default=True, help="use cuda")
-    parser.add_argument("-ev", "--eval", type=strtobool, default=False, help="eval")
+    parser.add_argument("-evp", "--eval", type=strtobool, default=False, help="eval")
+    parser.add_argument("-evn", "--eval_noisy", type=strtobool, default=False, help="eval on noisy")
     parser.add_argument("-sg", "--study_graph", type=strtobool, default=False, help="graph study")
     parser.add_argument("-db", "--debug", type=strtobool, default=False, help="debug")
     parser.add_argument("-tti", "--triple_token_idx", type=int, default=-1, help="triple token index")
@@ -241,7 +252,13 @@ if __name__ == "__main__":
         fig = optuna.visualization.plot_intermediate_values(study_dict['study'])
         # requires kaleido
         fig.write_image(os.path.join(GRAPH_FOLDER, f"{cur_studyname}.webp"))
-    if args.eval == True:
+    if args.eval == True or args.eval_noisy == True:
+        if args.eval_noisy == True:
+            data_df = UD.get_dataset_df(ACT_NOISY_FOLDER)
+            _, _, test_df = UD.get_dataset_splits(data_df, CH.bass_note_arr, np_rng)
+
+
+
         for layer_idx in list(range(17)):
             param_dict, best_dict, study_attr_dict, trial_attr_dict = URDB.get_best_params_of_layer_idx(study_dict, layer_idx)
             eval_dict = URDB.make_eval_param_dict(param_dict, best_dict)
@@ -257,10 +274,22 @@ if __name__ == "__main__":
             set_torch_seed(SEED)
 
             test_loss_fn = nn.CrossEntropyLoss(reduction='sum')
-
-            test_csvs = UD.get_csv_dfs(test_df, MIDI_CSV_FOLDER)
-            test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
+            
+            test_csvs = None
+            test_ds = None
+            res_csv_folder = None 
+            confmat_folder = None
+            if args.eval_noisy == False
+                test_csvs = UD.get_csv_dfs(test_df, MIDI_CSV_FOLDER)
+                test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
+                res_csv_folder = RES_CSV_FOLDER
+                confmat_folder = CONFMAT_FOLDER
+            else:
+                test_csvs = UD.get_csv_dfs(test_df, MIDI_NOISY_CSV_FOLDER)
+                test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_NOISY_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
+                res_csv_folder = RES_NOISY_CSV_FOLDER
+                confmat_folder = CONFMAT_NOISY_FOLDER
             
             test_avg_loss, test_truths, test_preds = valid_test_model(model, len(test_ds), torch_gen, test_loss_fn, test_ds, batch_size=BATCH_SIZE, shuffle = True, device=device)
             param_str = f"Layer {layer_idx}, BS = {BATCH_SIZE}, LR_EXP = {param_dict['lr_exp']}, WD_EXP = {param_dict['wd_exp']}"
-            res = UME.get_classification_metrics(test_truths, test_preds, layer_idx = layer_idx, by_category = trial_attr_dict['by_category'], param_str = param_str, save_name = model_savename, make_cm = True)
+            res = UME.get_classification_metrics(test_truths, test_preds, layer_idx = layer_idx, by_category = trial_attr_dict['by_category'], param_str = param_str, save_name = model_savename, make_cm = True, res_csv_folder = res_csv_folder, confmat_folder = confmat_folder)

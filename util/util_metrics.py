@@ -5,9 +5,6 @@ import numpy as np
 
 from . import util_probing as UP
 from . import util_chords as CH
-
-CONFMAT_FOLDER = 'confmat'
-RES_CSV_FOLDER = 'res_csv'
 CM_FIGSIZE_S = (5,5)
 # take an array of dicts and turn it in to a dict of arrays
 def accum_metrics_to_metric_dict(accum_metrics):
@@ -24,8 +21,8 @@ def accum_metrics_to_metric_dict(accum_metrics):
                 ret[k].append(v)
     return ret
 
-def save_results_to_csv(resdict, save_name):
-    save_path = os.path.join(RES_CSV_FOLDER, f'{save_name}.csv')
+def save_results_to_csv(resdict, save_name, res_csv_folder = None):
+    save_path = os.path.join(res_csv_folder, f'{save_name}.csv')
     cur_header = list(resdict.keys())
     f = open(save_path, 'w')
     csvw = csv.DictWriter(f, fieldnames=cur_header)
@@ -33,7 +30,7 @@ def save_results_to_csv(resdict, save_name):
     csvw.writerow(resdict)
     f.close()
 
-def make_confusion_matrix(truths, preds, by_category = False, param_str = '', save_name = ''):
+def make_confusion_matrix(truths, preds, by_category = False, param_str = '', save_name = '', confmat_folder = None):
     figsize = None
     hide_labels = True
     figsize = CM_FIGSIZE_S
@@ -72,7 +69,7 @@ def make_confusion_matrix(truths, preds, by_category = False, param_str = '', sa
         ax.set_yticklabels(tick_positions, fontsize=9)
 
     fig.tight_layout()
-    save_path = os.path.join(CONFMAT_FOLDER, f'{save_name}.png')
+    save_path = os.path.join(confmat_folder, f'{save_name}.png')
     plt.savefig(save_path)
     plt.clf()
     return cmd.confusion_matrix
@@ -80,7 +77,7 @@ def make_confusion_matrix(truths, preds, by_category = False, param_str = '', sa
 
 
 # make_cm = make confusion matrix
-def get_classification_metrics(truths, preds, layer_idx = 0, by_category = False, param_str = '', save_name = '', make_cm = False):
+def get_classification_metrics(truths, preds, layer_idx = 0, by_category = False, param_str = '', save_name = '', make_cm = False, res_csv_folder = None, confmat_folder = None):
 
     ret = {} 
     ret['layer_idx'] = layer_idx
@@ -91,9 +88,9 @@ def get_classification_metrics(truths, preds, layer_idx = 0, by_category = False
 
     # only save for eval
     if len(save_name) > 0:
-        save_results_to_csv(ret, save_name)
+        save_results_to_csv(ret, save_name, res_csv_folder = res_csv_folder)
     if make_cm == True:
-        ret['cm'] = make_confusion_matrix(truths, preds, by_category = by_category, param_str = param_str, save_name = save_name)
+        ret['cm'] = make_confusion_matrix(truths, preds, by_category = by_category, param_str = param_str, save_name = save_name, confmat_folder = confmat_folder)
     return ret
 
 
