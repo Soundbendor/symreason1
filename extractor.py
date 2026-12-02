@@ -6,9 +6,9 @@ from pathlib import Path
 
 # 4 qtr note chords x 4 notes/chord = 51 tokens (at 120 bpm, 60 bpm)
 
-MIDI_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi')
+MIDI_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy')
 SHARE_PATH = os.path.join(os.sep, 'nfs','hpc', 'share', 'kwand') 
-ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_acts')
+ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_acts')
 
 model = AutoModelForCausalLM.from_pretrained(
     "loubb/aria-medium-base",
