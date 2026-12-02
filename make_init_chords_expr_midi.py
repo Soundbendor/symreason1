@@ -1,5 +1,5 @@
 import mido, os
-import chords as CH
+import util.util_chords as CH
 from itertools import product
 import musicnoteconv as MNC
 import polars as pl
@@ -52,7 +52,7 @@ for mode in ['major', 'minor']:
         for cat_prog in CH.chord_cat_prog:
             # not technically inv because bass note is root
             for inv in [0, 1, 2]:
-                chord_cats_long = [CH.chord_cat_abbrev[x] for x in cat_prog]
+                chord_cats_long = [CH.chord_cat_long[x] for x in cat_prog]
                 # get array of chords for each category and index each possibility of chord category (for naming)
                 cur_idxed_roman_opts = [[(i,y) for (i,y) in enumerate(CH.chord_cat[x][mode])] for x in chord_cats_long]
 
