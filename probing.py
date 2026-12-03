@@ -279,7 +279,7 @@ if __name__ == "__main__":
             test_ds = None
             res_csv_folder = None 
             confmat_folder = None
-            if args.eval_noisy == False
+            if args.eval_noisy == False:
                 test_csvs = UD.get_csv_dfs(test_df, MIDI_CSV_FOLDER)
                 test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
                 res_csv_folder = RES_CSV_FOLDER
