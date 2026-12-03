@@ -26,6 +26,7 @@ if __name__ == "__main__":
     parser.add_argument("-sf", "--suffix", type=int, default=1, help="suffix")
     parser.add_argument("-rs", "--restart_study", type=strtobool, default=False, help="force restart of optuna study")
     parser.add_argument("-ev", "--eval", type=strtobool, default=False, help="eval")
+    parser.add_argument("-evn", "--eval_noisy", type=strtobool, default=False, help="eval on noisy")
     parser.add_argument("-sg", "--study_graph", type=strtobool, default=False, help="graph study")
     parser.add_argument("-bc", "--by_category", type=strtobool, default=False, help="by category")
     parser.add_argument("-cu", "--use_cuda", type=strtobool, default=True, help="use cuda")
