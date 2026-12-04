@@ -30,7 +30,6 @@ ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_acts')
 MIDI_NOISY_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy')
 MIDI_NOISY_CSV_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy_csv')
 ACT_NOISY_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_acts')
-MODEL_NOISY_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_model')
 
 CONFMAT_FOLDER = 'confmat'
 CONFMAT_NOISY_FOLDER = 'confmat_noisy'
