@@ -25,6 +25,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
     parser.add_argument("-sf", "--suffix", type=int, default=1, help="suffix")
     parser.add_argument("-rs", "--restart_study", type=strtobool, default=False, help="force restart of optuna study")
+    parser.add_argument("-trn", "--train_noisy", type=strtobool, default=False, help="train on noisy")
     parser.add_argument("-ev", "--eval", type=strtobool, default=False, help="eval")
     parser.add_argument("-evn", "--eval_noisy", type=strtobool, default=False, help="eval on noisy")
     parser.add_argument("-sg", "--study_graph", type=strtobool, default=False, help="graph study")

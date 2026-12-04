@@ -30,6 +30,7 @@ ACT_FOLDER = os.path.join(SHARE_PATH, 'symreason1_acts')
 MIDI_NOISY_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy')
 MIDI_NOISY_CSV_FOLDER = os.path.join(Path(__file__).resolve().parent, 'midi_noisy_csv')
 ACT_NOISY_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_acts')
+MODEL_NOISY_FOLDER = os.path.join(SHARE_PATH, 'symreason1_noisy_model')
 
 CONFMAT_FOLDER = 'confmat'
 CONFMAT_NOISY_FOLDER = 'confmat_noisy'
@@ -212,6 +213,7 @@ if __name__ == "__main__":
     parser.add_argument("-rs", "--restart_study", type=strtobool, default=False, help="force restart of optuna study")
     parser.add_argument("-bc", "--by_category", type=strtobool, default=False, help="by category")
     parser.add_argument("-cu", "--use_cuda", type=strtobool, default=True, help="use cuda")
+    parser.add_argument("-trn", "--train_noisy", type=strtobool, default=False, help="train on noisy")
     parser.add_argument("-evp", "--eval", type=strtobool, default=False, help="eval")
     parser.add_argument("-evn", "--eval_noisy", type=strtobool, default=False, help="eval on noisy")
     parser.add_argument("-sg", "--study_graph", type=strtobool, default=False, help="graph study")
@@ -231,14 +233,21 @@ if __name__ == "__main__":
 
     if args.debug == True:
         exit()
-    data_df = UD.get_dataset_df(ACT_FOLDER)
+    act_folder = ACT_FOLDER
+    midi_csv_folder = MIDI_CSV_FOLDER
+    
+    if args.train_noisy == True or args.eval_noisy == True:
+        act_folder = ACT_NOISY_FOLDER
+        midi_csv_folder = MIDI_NOISY_CSV_FOLDER
+
+    data_df = UD.get_dataset_df(act_folder)
     # do splits by key with 6/3/3
     train_df, valid_df, test_df = UD.get_dataset_splits(data_df, CH.bass_note_arr, np_rng)
 
-    train_csvs = UD.get_csv_dfs(train_df, MIDI_CSV_FOLDER)
-    valid_csvs = UD.get_csv_dfs(valid_df, MIDI_CSV_FOLDER)
-    train_ds = ProbeDataset(data_df=train_df, csv_dfs=train_csvs, layer_idx=0, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
-    valid_ds = ProbeDataset(data_df=valid_df, csv_dfs=valid_csvs, layer_idx=0, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
+    train_csvs = UD.get_csv_dfs(train_df, midi_csv_folder)
+    valid_csvs = UD.get_csv_dfs(valid_df, midi_csv_folder)
+    train_ds = ProbeDataset(data_df=train_df, csv_dfs=train_csvs, layer_idx=0, from_dir = act_folder , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
+    valid_ds = ProbeDataset(data_df=valid_df, csv_dfs=valid_csvs, layer_idx=0, from_dir = act_folder , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
 
     # optuna stuff
     study_dict = UO.create_or_load_study(args, SEED, evaluation = args.eval)
@@ -253,10 +262,7 @@ if __name__ == "__main__":
         # requires kaleido
         fig.write_image(os.path.join(GRAPH_FOLDER, f"{cur_studyname}.webp"))
     if args.eval == True or args.eval_noisy == True:
-        if args.eval_noisy == True:
-            data_df = UD.get_dataset_df(ACT_NOISY_FOLDER)
-            _, _, test_df = UD.get_dataset_splits(data_df, CH.bass_note_arr, np_rng)
-
+        
 
 
         for layer_idx in list(range(17)):
@@ -275,18 +281,15 @@ if __name__ == "__main__":
 
             test_loss_fn = nn.CrossEntropyLoss(reduction='sum')
             
-            test_csvs = None
-            test_ds = None
             res_csv_folder = None 
             confmat_folder = None
+
+            test_csvs = UD.get_csv_dfs(test_df, midi_csv_folder)
+            test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = act_folder , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
             if args.eval_noisy == False:
-                test_csvs = UD.get_csv_dfs(test_df, MIDI_CSV_FOLDER)
-                test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
                 res_csv_folder = RES_CSV_FOLDER
                 confmat_folder = CONFMAT_FOLDER
             else:
-                test_csvs = UD.get_csv_dfs(test_df, MIDI_NOISY_CSV_FOLDER)
-                test_ds = ProbeDataset(data_df=test_df, csv_dfs=test_csvs, layer_idx=layer_idx, from_dir = ACT_NOISY_FOLDER , triple_token_idx = args.triple_token_idx, by_category = args.by_category, device=device)
                 res_csv_folder = RES_NOISY_CSV_FOLDER
                 confmat_folder = CONFMAT_NOISY_FOLDER
             
