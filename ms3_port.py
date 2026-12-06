@@ -1,3 +1,4 @@
+import logging
 import pandas as pd
 from fractions import Fraction
 from functools import cache, reduce
@@ -620,3 +621,188 @@ def tsv_column2csvw_datatype() -> Dict[str, str | Dict[str, str]]:
     )
     return column2datatype
 
+
+
+### for unfolding: from utils/functions.py
+# they define their own logger in logger.py, replacing with logging.getLogger()
+
+get_logger = lambda x: logging.getLogger(x)
+
+module_logger = get_logger(__name__)
+
+
+def make_playthrough2mc(measures: pd.DataFrame, logger=None) -> Optional[pd.Series]:
+    """Turns the column 'next' into a mapping of playthrough_mc -> mc."""
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    ml = measures.set_index("mc")
+    try:
+        seq = next2sequence(ml.next, logger=logger)
+        if seq is None:
+            return
+    except Exception as e:
+        logger.warning(
+            f"Computing unfolded sequence of MCs failed with:\n'{e}'",
+            extra={"message_id": (26,)},
+        )
+        return
+    mc_playthrough = pd.Series(seq, name="mc_playthrough", dtype="Int64")
+    if len(mc_playthrough) == 0:
+        pass
+    elif seq[0] == 1:
+        mc_playthrough.index += 1
+    else:
+        assert seq[0] == 0, f"The first mc should be 0 or 1, not {seq[0]}"
+    return mc_playthrough
+
+
+
+
+def unfold_measures_table(
+    measures: pd.DataFrame, logger=None
+) -> Optional[pd.DataFrame]:
+    """Returns a copy of a measures table that corresponds through a succession of MCs when playing all repeats.
+    To distinguish between repeated MCs and MNs, it adds the continues column 'mc_playthrough' (starting at 1) and
+    'mn_playthrough' which contains the values of 'mn' as string with letters {'a', 'b', ...} appended.
+
+    Args:
+      measures: Measures table with columns ['mc', 'next', 'dont_count']
+
+    Returns:
+
+    """
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    if "mc_playthrough" in measures:
+        logger.info(
+            "Received a dataframe with the column 'mc_playthrough' that is already unfolded. Returning as is."
+        )
+        return measures
+    playthrough2mc = make_playthrough2mc(measures, logger=logger)
+    if playthrough2mc is None or len(playthrough2mc) == 0:
+        logger.warning(
+            f"Error in the repeat structure: Did not reach the stopping value -1 in measures.next:\n"
+            f"{measures.set_index('mc').next}"
+        )
+        return None
+    else:
+        logger.debug("Repeat structure successfully unfolded.")
+    unfolded_measures = unfold_repeats(measures, playthrough2mc, logger=logger)
+    try:
+        mn_playthrough_col = compute_mn_playthrough(unfolded_measures, logger=logger)
+        insert_position = unfolded_measures.columns.get_loc("mc_playthrough") + 1
+        unfolded_measures.insert(insert_position, "mn_playthrough", mn_playthrough_col)
+    except Exception as e:
+        logger.warning(
+            f"Adding the column 'mn_playthrough' to the unfolded measures table failed with:\n'{e}'"
+        )
+    logger.debug("Measures successfully unfolded.")
+    return unfolded_measures
+
+
+def next2sequence(next_col: pd.Series, logger=None) -> Optional[List[int]]:
+    """Turns a 'next' column into the correct sequence of MCs corresponding to unfolded repetitions.
+    Requires that the Series' index be the MCs as in ``measures.set_index('mc').next``.
+    """
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    mc = next_col.index[0]
+    last_mc = next_col.index[-1]
+    max_iter = 10 * last_mc
+    i = 0
+    result = []
+    nxt = next_col.to_dict()
+    while mc != -1 and i < max_iter:
+        if mc not in nxt:
+            logger.error(
+                f"Column 'next' contains MC {mc} which the pieces does not have.",
+                extra={"message_id": (26,)},
+            )
+            return
+        result.append(mc)
+        new_mc, *rest = nxt[mc]
+        if len(rest) > 0:
+            nxt[mc] = rest
+        mc = new_mc
+        i += 1
+    if i == max_iter:
+        return []
+    return result
+
+def make_playthrough_info(
+    measures: pd.DataFrame, logger=None
+) -> Optional[Union[pd.DataFrame, pd.Series]]:
+    """Turns a measures table into a DataFrame or Series that can be passed as argument to :func:`unfold_repeats`.
+    The return type is DataFrame if the unfolded measures table contains an 'mn_playthrough' column, otherwise it
+    is equal to the result of :func:`make_playthrough2mc`. Hence, the purpose of the function is to add an
+    'mn_playthrough' column to unfolded facets whenever possible.
+    """
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    unfolded_measures = unfold_measures_table(measures, logger=logger)
+    if unfolded_measures is None:
+        return
+    unfolded_measures = unfolded_measures.set_index("mc_playthrough")
+    if "mn_playthrough" in unfolded_measures.columns:
+        return unfolded_measures[["mc", "mn_playthrough"]]
+    return unfolded_measures.mc
+
+def unfold_repeats(
+    df: pd.DataFrame, playthrough_info: Union[pd.Series, pd.DataFrame], logger=None
+) -> pd.DataFrame:
+    """Use a succesion of MCs to bring a DataFrame in this succession. MCs may repeat.
+
+    Args:
+      df: DataFrame needs to have the columns 'mc'. If 'mn' is present, the column 'mn' will be added, too.
+      playthrough2mc:
+          A Series of the format ``{mc_playthrough: mc}`` where ``mc_playthrough`` corresponds
+          to continuous MC
+
+    Returns:
+      A copy of the dataframe with the columns 'mc_playthrough' and 'mn_playthrough' (if 'mn' is present) inserted.
+    """
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    n_occurrences = df.mc.value_counts()
+    result_df = df.set_index("mc")
+    if isinstance(playthrough_info, pd.DataFrame):
+        playthrough2mc = playthrough_info["mc"]
+        playthrough2mn = playthrough_info["mn_playthrough"].to_dict()
+    else:
+        playthrough2mc = playthrough_info
+        playthrough2mn = None
+    playthrough2mc = playthrough2mc[playthrough2mc.isin(result_df.index)]
+    mc_playthrough_col = pd.Series(
+        sum(
+            [
+                [playthrough] * n_occurrences[mc]
+                for playthrough, mc in playthrough2mc.items()
+            ],
+            [],
+        )
+    )
+    # Pandas 2.2 raises an IndexError when selecting repeated keys from a
+    # non-unique nullable integer index. Use a regular index for the lookup.
+    if pd.api.types.is_extension_array_dtype(result_df.index.dtype):
+        index_dtype = "object" if result_df.index.hasnans else "int64"
+        result_df.index = result_df.index.astype(index_dtype)
+    result_df = result_df.loc[playthrough2mc.tolist()].reset_index()
+    if "mn" in result_df.columns:
+        column_position = result_df.columns.get_loc("mn") + 1
+        if playthrough2mn is not None:
+            mn_playthrough_col = mc_playthrough_col.map(playthrough2mn)
+            result_df.insert(column_position, "mn_playthrough", mn_playthrough_col)
+    else:
+        column_position = result_df.columns.get_loc("mc") + 1
+    result_df.insert(column_position, "mc_playthrough", mc_playthrough_col)
+    return result_df
