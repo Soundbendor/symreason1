@@ -3,7 +3,7 @@ import pandas as pd
 from fractions import Fraction
 from functools import cache, reduce
 from typing import Tuple,Dict,Union,Optional,List
-
+from collections import defaultdict
 def mn2int(mn_series):
     """Turn a series of measure numbers parsed as strings into two integer columns 'mn' and 'volta'."""
     try:
@@ -631,6 +631,55 @@ get_logger = lambda x: logging.getLogger(x)
 module_logger = get_logger(__name__)
 
 
+def compute_mn_playthrough(measures: pd.DataFrame, logger=None) -> pd.Series:
+    """Compute measure number strings from an unfolded measures table, such that the first occurrence of a measure
+    number ends on 'a', the second one on 'b' etc.
+
+    The function requires the column 'dont_count' in order to correctly number the return of a completing MC after an
+    incomplete MC with "endrepeat" sign. For example, if a repeated section begins with an upbeat that at first
+    completes MN 16 it will have mn_playthrough '16a' the first time and '32a' the second time (assuming it completes
+    the incomplete MN 32).
+
+    Args:
+      measures: Measures table with columns ['mc', 'mn', 'dont_count']
+
+    Returns:
+      'mn_playthrough' Series of disambiguated measure number strings. If no measure repeats, the result will be
+      equivalent to converting column 'mn' to strings and appending 'a' to all of them.
+    """
+    if logger is None:
+        logger = module_logger
+    elif isinstance(logger, str):
+        logger = get_logger(logger)
+    previous_occurrences = defaultdict(lambda: 0)
+
+    def get_mn_playthrough(mn):
+        repeat_char = chr(previous_occurrences[mn] + 96)
+        return f"{mn}{repeat_char}"
+
+    mn_playthrough_column = []
+    previous_mc, previous_mn = 0, -1
+    for mc, mn, dont_count in measures[["mc", "mn", "dont_count"]].itertuples(
+        name=None, index=False
+    ):
+        if mn != previous_mn:
+            previous_occurrences[mn] += 1
+        if mc < previous_mc and not pd.isnull(dont_count):
+            # an earlier MC completes a later one after a repeat
+            mn_playthrough = get_mn_playthrough(previous_mn)
+            logger.debug(
+                f"MN {mn} < previous MN {previous_mn}; but since MC {mc} is excluded from barcount, "
+                f"the repetition has mn_playthrough {mn_playthrough}."
+            )
+        else:
+            mn_playthrough = get_mn_playthrough(mn)
+        mn_playthrough_column.append(mn_playthrough)
+        previous_mn = mn
+        previous_mc = mc
+    return pd.Series(mn_playthrough_column, index=measures.index, name="mn_playthrough")
+
+
+
 def make_playthrough2mc(measures: pd.DataFrame, logger=None) -> Optional[pd.Series]:
     """Turns the column 'next' into a mapping of playthrough_mc -> mc."""
     if logger is None:
@@ -806,3 +855,10 @@ def unfold_repeats(
         column_position = result_df.columns.get_loc("mc") + 1
     result_df.insert(column_position, "mc_playthrough", mc_playthrough_col)
     return result_df
+
+
+### ===== my code ========
+
+def get_unfolded_version(original_df, meas_df):
+    cur_meas_table = make_playthrough_info(meas_df)
+    return unfold_repeats(original_df, cur_meas_table)
