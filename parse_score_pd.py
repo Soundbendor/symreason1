@@ -35,6 +35,15 @@ metadata_bt = pd.read_csv(os.path.join(BT_FOLDER, "metadata.tsv"), sep='\t' )
 #print(notes.columns)
 #print(labels.dtypes)
 
+tsv_keys = ['harm', 'uharm', 'notes', 'chords', 'meas']
+def get_reldirs(piece):
+    return {
+            'harm' : f'harmonies/{piece}.harmonies.tsv',
+            'uharm': f'unfolded_harmonies/{piece}_unfolded.harmonies.tsv',
+            'notes': f'notes/{piece}.notes.tsv',
+            'chords': f'chords/{piece}.chords.tsv',
+            'meas': f'measures/{piece}.measures.tsv'
+            }
 
 def assign_piece_and_idx(df, piece, idx):
     df = df.assign(piece_idx=idx)
@@ -45,30 +54,25 @@ def load_piece(filestr, filedir, piece, piece_idx):
     cur_path = os.path.join(filedir, filestr)
     df = ms3p.load_tsv(cur_path)
     df = assign_piece_and_idx(df, piece, piece_idx)
-    return df
-
-def get_reldirs(piece):
-    return {
-            'harm' : f'harmonies/{piece}.harmonies.tsv',
-            'uharm': f'unfolded_harmonies/{piece}_unfolded.harmonies.tsv',
-            'notes': f'notes/{piece}.notes.tsv',
-            'chords': f'chords/{piece}.chords.tsv',
-            'meas': f'measures/{piece}.measures.tsv'
-            }
+    return df, len(df)
 
 def load_all(metadata,root_folder):
-    dfs = None
+    dfs = {k: None for k in tsv_keys}
+    lengths = {k: [] for k in tsv_keys} 
     for i,piece in enumerate(metadata['piece']):
         pathdict = get_reldirs(piece)
         _dfs = {k: load_piece(relpath, root_folder, piece, i) for (k,relpath) in pathdict.items()}
         if i == 0:
-            dfs = _dfs
+            for k, _dftup in _dfs.items():
+                dfs[k] = _dftup[0]
+                lengths[k].append(_dftup[1])
         else:
-            for k, _df in _dfs.items():
-                dfs[k] = pd.concat([dfs[k], _dfs[k]], sort=False)
+            for k, _dftup in _dfs.items():
+                dfs[k] = pd.concat([dfs[k], _dftup[0]], sort=False)
+                lengths[k].append(_dftup[1])
     for k, _df in dfs.items():
         dfs[k] = dfs[k].reset_index()
-    return dfs
+    return dfs, lengths
 
-moz = load_all(metadata_moz, MOZ_FOLDER)
-bt = load_all(metadata_bt, BT_FOLDER)
+moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
+bt, bt_len = load_all(metadata_bt, BT_FOLDER)
