@@ -36,29 +36,39 @@ metadata_bt = pd.read_csv(os.path.join(BT_FOLDER, "metadata.tsv"), sep='\t' )
 #print(labels.dtypes)
 
 
+def assign_piece_and_idx(df, piece, idx):
+    df = df.assign(piece_idx=idx)
+    df = df.assign(piece=piece)
+    return df
+
+def load_piece(filestr, filedir, piece, piece_idx):
+    cur_path = os.path.join(filedir, filestr)
+    df = ms3p.load_tsv(cur_path)
+    df = assign_piece_and_idx(df, piece, piece_idx)
+    return df
+
+def get_reldirs(piece):
+    return {
+            'harm' : f'harmonies/{piece}.harmonies.tsv',
+            'uharm': f'unfolded_harmonies/{piece}_unfolded.harmonies.tsv',
+            'notes': f'notes/{piece}.notes.tsv',
+            'chords': f'chords/{piece}.chords.tsv',
+            'meas': f'measures/{piece}.measures.tsv'
+            }
 
 def load_all(metadata,root_folder):
-    harmonies = None
-    notes = None
+    dfs = None
     for i,piece in enumerate(metadata['piece']):
-        harmstr = f'harmonies/{piece}.harmonies.tsv'
-        notesstr = f'notes/{piece}.notes.tsv'
-        harmpath = os.path.join(root_folder, harmstr)
-        notespath = os.path.join(root_folder, notesstr)
-        _harmonies = ms3p.load_tsv(harmpath)
-        _harmonies = _harmonies.assign(piece_idx=i)
-        _harmonies = _harmonies.assign(piece=piece)
-        _notes = ms3p.load_tsv(notespath)
-        _notes = _notes.assign(piece_idx=i)
-        _notes = _notes.assign(piece=piece)
+        pathdict = get_reldirs(piece)
+        _dfs = {k: load_piece(relpath, root_folder, piece, i) for (k,relpath) in pathdict.items()}
         if i == 0:
-            harmonies = _harmonies
-            notes = _notes
+            dfs = _dfs
         else:
-            harmonies = pd.concat([harmonies,_harmonies], sort=False)
-            notes = pd.concat([notes,_notes], sort=False)
+            for k, _df in _dfs.items():
+                dfs[k] = pd.concat([dfs[k], _dfs[k]], sort=False)
+    for k, _df in dfs.items():
+        dfs[k] = dfs[k].reset_index()
+    return dfs
 
-    return harmonies.reset_index(), notes.reset_index()
-
-harm_moz, note_moz = load_all(metadata_moz, MOZ_FOLDER)
-harm_bt, note_bt = load_all(metadata_bt, BT_FOLDER)
+moz = load_all(metadata_moz, MOZ_FOLDER)
+bt = load_all(metadata_bt, BT_FOLDER)

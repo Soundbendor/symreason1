@@ -2,7 +2,7 @@ import logging
 import pandas as pd
 from fractions import Fraction
 from functools import cache, reduce
-from typing import Tuple,Dict,Union,Optional
+from typing import Tuple,Dict,Union,Optional,List
 
 def mn2int(mn_series):
     """Turn a series of measure numbers parsed as strings into two integer columns 'mn' and 'volta'."""
