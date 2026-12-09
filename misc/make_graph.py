@@ -1,8 +1,8 @@
 import polars as pl
 import os
 import matplotlib.pyplot as plt
-CSVDIR = 'res_noisy_on_clean_csv'
-RESGRAPH_DIR = 'res_noisy_on_clean_graph'
+CSVDIR = 'res_noisy_csv'
+RESGRAPH_DIR = 'res_noisy_graph'
 keys = ['layer_idx','accuracy_score','f1_macro','f1_micro','balanced_accuracy_score']
 
 
