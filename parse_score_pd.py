@@ -3,10 +3,11 @@ import ms3_port as ms3p
 import pandas as pd
 
 chord_col = ['chord','numeral','figbass','relativeroot','chord_type'] 
-DS_FOLDER = os.path.expanduser("~/ds")
-MOZ_FOLDER = os.path.join(DS_FOLDER, "mozart_piano_sonatas-main")
-BT_FOLDER = os.path.join(DS_FOLDER, "ABC-main")
+DS_FOLDER = os.path.expanduser("~/ds/dcml")
+#MOZ_FOLDER = os.path.join(DS_FOLDER, "mozart_piano_sonatas-main")
+#BT_FOLDER = os.path.join(DS_FOLDER, "ABC-main")
 
+datasets  = os.listdir(DS_FOLDER)
 
 
 
@@ -27,8 +28,8 @@ BT_FOLDER = os.path.join(DS_FOLDER, "ABC-main")
 # otherwise relativeroot gives the tonicized key area
 #harmonies = ms3p.load_tsv(os.path.join(MOZ_FOLDER, "harmonies/K279-1.harmonies.tsv"))
 #notes = ms3p.load_tsv(os.path.join(MOZ_FOLDER, "notes/K279-1.notes.tsv"))
-metadata_moz = pd.read_csv(os.path.join(MOZ_FOLDER, "metadata.tsv"), sep='\t' )
-metadata_bt = pd.read_csv(os.path.join(BT_FOLDER, "metadata.tsv"), sep='\t' )
+#metadata_moz = pd.read_csv(os.path.join(MOZ_FOLDER, "metadata.tsv"), sep='\t' )
+#metadata_bt = pd.read_csv(os.path.join(BT_FOLDER, "metadata.tsv"), sep='\t' )
 
 #print(labels.columns)
 #print(harmonies.columns)
@@ -36,6 +37,23 @@ metadata_bt = pd.read_csv(os.path.join(BT_FOLDER, "metadata.tsv"), sep='\t' )
 #print(labels.dtypes)
 
 tsv_keys = ['harm', 'uharm', 'notes', 'chords', 'meas']
+
+is_major = lambda x: True if (ord(x[0]) >= ord('A') and ord(x[0]) <= ord('G')) else False
+
+def load_metadata(cur_folder, alt_name = False):
+    cur_path = os.path.join(cur_folder, 'metadata.tsv')
+    if alt_name == True:
+        cur_str = os.path.basename(cur_folder).split('-')[0]
+        cur_path = os.path.join(cur_folder, f'{cur_str}.metadata.tsv')
+    
+    df = pd.read_csv(cur_path, sep='\t')
+    df = df.filter(cond=df['annotated_key'].isna() == False)
+    df['is_major'] = df['annotated_key'].map(is_major)
+    stats = {{True: 'major', False: 'minor'}[x]: y for (x,y) in df['is_major'].value_counts().to_dict().items()}
+    num_pieces = len(df)
+    return df, num_pieces, stats
+
+
 def get_reldirs(piece):
     return {
             'harm' : f'harmonies/{piece}.harmonies.tsv',
@@ -74,5 +92,19 @@ def load_all(metadata,root_folder):
         dfs[k] = dfs[k].reset_index()
     return dfs, lengths
 
-moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
-bt, bt_len = load_all(metadata_bt, BT_FOLDER)
+#moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
+#bt, bt_len = load_all(metadata_bt, BT_FOLDER)
+metadata = {d:load_metadata(os.path.join(DS_FOLDER, d), 'debussy' in d) for d in datasets}
+
+train = 0
+valid = 0
+test = 0
+for d,l in metadata.items():
+    num_pieces = l[1]
+    half = int(l[1] * 0.5)
+    qtr = int(l[1] * 0.25)
+    train += half
+    valid += qtr
+    test += (num_pieces - half - qtr)
+    print(d,l[1], half, qtr, (num_pieces - half - qtr), l[2])
+print(train, valid, test)
