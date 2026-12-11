@@ -1,5 +1,6 @@
 import os
 import ms3_port as ms3p
+import numpy as np
 import pandas as pd
 
 chord_col = ['chord','numeral','figbass','relativeroot','chord_type'] 
@@ -40,6 +41,31 @@ tsv_keys = ['harm', 'uharm', 'notes', 'chords', 'meas']
 
 is_major = lambda x: True if (ord(x[0]) >= ord('A') and ord(x[0]) <= ord('G')) else False
 
+
+def get_split_idxs(np_arr, train_pct = 0.5, test_pct = 0.25):
+    num = np_arr.shape[0]
+    num_train = int(train_pct * num)
+    num_test = int(test_pct * num)
+    train_idx = num_train
+    valid_idx = num_train + (num - num_test)
+    return train_idx, valid_idx
+
+def stratify_split_by_mode(df,rng, train_pct = 0.5, test_pct = 0.25):
+    truth_arr = df['is_major'].to_numpy()
+    maj_idx = np.where(truth_arr)[0]
+    min_idx = np.where(truth_arr == False)[0]
+    rng.shuffle(maj_idx)
+    rng.shuffle(min_idx)
+    maj_tr_sp, maj_val_sp = get_split_idxs(maj_idx, train_pct, test_pct)
+    min_tr_sp, min_val_sp = get_split_idxs(min_idx, train_pct, test_pct)
+    maj_tr_idx, maj_val_idx, maj_te_idx = maj_idx[:maj_tr_sp], maj_idx[maj_tr_sp:maj_val_sp], maj_idx[maj_val_sp:]
+    min_tr_idx, min_val_idx, min_te_idx = min_idx[:min_tr_sp], min_idx[min_tr_sp:min_val_sp], min_idx[min_val_sp:]
+    df_tr = df.iloc[np.concatenate([maj_tr_idx, min_tr_idx])]
+    df_val = df.iloc[np.concatenate([maj_val_idx, min_val_idx])]
+    df_te = df.iloc[np.concatenate([maj_te_idx, min_te_idx])]
+    return df_tr, df_val, f_te
+
+
 def load_metadata(cur_folder, alt_name = False):
     cur_path = os.path.join(cur_folder, 'metadata.tsv')
     if alt_name == True:
@@ -47,7 +73,7 @@ def load_metadata(cur_folder, alt_name = False):
         cur_path = os.path.join(cur_folder, f'{cur_str}.metadata.tsv')
     
     df = pd.read_csv(cur_path, sep='\t')
-    df = df.filter(cond=df['annotated_key'].isna() == False)
+    df = df.filter(cond=df['annotated_key'].isna() == False).reset_index(drop=True)
     df['is_major'] = df['annotated_key'].map(is_major)
     stats = {{True: 'major', False: 'minor'}[x]: y for (x,y) in df['is_major'].value_counts().to_dict().items()}
     num_pieces = len(df)
