@@ -3,6 +3,10 @@ import ms3_port as ms3p
 import numpy as np
 import pandas as pd
 
+SEED = 39
+TRAIN_PCT = 0.5
+TEST_PCT = 0.25
+
 chord_col = ['chord','numeral','figbass','relativeroot','chord_type'] 
 DS_FOLDER = os.path.expanduser("~/ds/dcml")
 #MOZ_FOLDER = os.path.join(DS_FOLDER, "mozart_piano_sonatas-main")
@@ -47,7 +51,7 @@ def get_split_idxs(np_arr, train_pct = 0.5, test_pct = 0.25):
     num_train = int(train_pct * num)
     num_test = int(test_pct * num)
     train_idx = num_train
-    valid_idx = num_train + (num - num_test)
+    valid_idx = num - num_test
     return train_idx, valid_idx
 
 def stratify_split_by_mode(df,rng, train_pct = 0.5, test_pct = 0.25):
@@ -60,10 +64,40 @@ def stratify_split_by_mode(df,rng, train_pct = 0.5, test_pct = 0.25):
     min_tr_sp, min_val_sp = get_split_idxs(min_idx, train_pct, test_pct)
     maj_tr_idx, maj_val_idx, maj_te_idx = maj_idx[:maj_tr_sp], maj_idx[maj_tr_sp:maj_val_sp], maj_idx[maj_val_sp:]
     min_tr_idx, min_val_idx, min_te_idx = min_idx[:min_tr_sp], min_idx[min_tr_sp:min_val_sp], min_idx[min_val_sp:]
-    df_tr = df.iloc[np.concatenate([maj_tr_idx, min_tr_idx])]
-    df_val = df.iloc[np.concatenate([maj_val_idx, min_val_idx])]
-    df_te = df.iloc[np.concatenate([maj_te_idx, min_te_idx])]
-    return df_tr, df_val, f_te
+    # rebalance if have unequal divides between test and valid on maj and min and both are supposedto be equal sized
+    # just adjust minor as major > minor usually
+    valid_pct = 1. - train_pct - test_pct
+    if test_pct == valid_pct and (maj_val_idx.shape[0] > maj_te_idx.shape[0] and min_val_idx.shape[0] > min_te_idx.shape[0]):
+        min_tr_idx, min_val_idx, min_te_idx = min_idx[:min_tr_sp], min_idx[min_tr_sp:min_val_sp - 1], min_idx[min_val_sp - 1:]
+
+    # shuffle major and minor indices together
+    tr_idx = np.concatenate([maj_tr_idx, min_tr_idx])
+    valid_idx = np.concatenate([maj_val_idx, min_val_idx])
+    test_idx = np.concatenate([maj_te_idx, min_te_idx])
+    rng.shuffle(tr_idx)
+    rng.shuffle(valid_idx)
+    rng.shuffle(test_idx)
+    df_tr = df.iloc[tr_idx]
+    df_val = df.iloc[valid_idx]
+    df_te = df.iloc[test_idx]
+    return {'train': df_tr, 'valid': df_val, 'test': df_te}
+
+
+def prepare_harmony_data(metadata_df, ds_folder):
+    unrolled = {}
+    for f in metadata_df.itertuples():
+        cur_piece = f.piece
+        harm_df = ms3p.load_tsv(os.path.join(ds_folder, 'harmonies', f'{cur_piece}.harmonies.tsv'))
+        meas_df = ms3p.load_tsv(os.path.join(ds_folder, 'measures', f'{cur_piece}.measures.tsv'))
+        unrolled[f.piece] = ms3p.get_unfolded_version(harm_df, meas_df)
+    return unrolled
+
+def prepare_hmm_data(metadata_df,ds_folder, rng, train_pct = 0.5, test_pct = 0.25):
+    split_dfs = stratify_split_by_mode(metadata_df,rng, train_pct = train_pct, test_pct = test_pct)
+    harmony_dfs = {k:prepare_harmony_data(df, ds_folder) for (k,df) in split_dfs.items()}
+    return {'metadata': split_dfs, 'harmony': harmony_dfs}
+
+
 
 
 def load_metadata(cur_folder, alt_name = False):
@@ -115,13 +149,14 @@ def load_all(metadata,root_folder):
                 dfs[k] = pd.concat([dfs[k], _dftup[0]], sort=False)
                 lengths[k].append(_dftup[1])
     for k, _df in dfs.items():
-        dfs[k] = dfs[k].reset_index()
+        dfs[k] = dfs[k].reset_index(drop=True)
     return dfs, lengths
 
 #moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
 #bt, bt_len = load_all(metadata_bt, BT_FOLDER)
 metadata = {d:load_metadata(os.path.join(DS_FOLDER, d), 'debussy' in d) for d in datasets}
 
+"""
 train = 0
 valid = 0
 test = 0
@@ -134,3 +169,27 @@ for d,l in metadata.items():
     test += (num_pieces - half - qtr)
     print(d,l[1], half, qtr, (num_pieces - half - qtr), l[2])
 print(train, valid, test)
+"""
+
+
+np_rng = np.random.default_rng(seed=SEED)
+want_scores = ["beethoven_piano_sonatas-main", "ABC-main", "mozart_piano_sonatas-main"]
+
+splits = {k:prepare_hmm_data(
+    v[0], os.path.join(DS_FOLDER, k), np_rng,
+    train_pct = TRAIN_PCT, test_pct = TEST_PCT)
+          for (k,v) in metadata.items() if k in want_scores} 
+
+
+for k,v in splits.items():
+    print(k)
+    print('train', len(v['metadata']['train']))
+    print('valid', len(v['metadata']['valid']))
+    print('test', len(v['metadata']['test']))
+
+for k,v in splits.items():
+    print(k)
+    for s in ['train','valid','test']:
+        for piece_name, piece_df in v['harmony'][s].items():
+                print(s, piece_name)
+                print(piece_df)
