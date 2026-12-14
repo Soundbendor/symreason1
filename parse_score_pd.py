@@ -180,7 +180,7 @@ splits = {k:prepare_hmm_data(
     train_pct = TRAIN_PCT, test_pct = TEST_PCT)
           for (k,v) in metadata.items() if k in want_scores} 
 
-
+"""
 for k,v in splits.items():
     print(k)
     print('train', len(v['metadata']['train']))
@@ -193,3 +193,6 @@ for k,v in splits.items():
         for piece_name, piece_df in v['harmony'][s].items():
                 print(s, piece_name)
                 print(piece_df)
+"""
+
+
