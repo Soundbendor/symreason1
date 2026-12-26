@@ -1,0 +1,12 @@
+chopin_mazurkas-main BI61-5op07-5
+-------------------------------
+does not work with unfolding function
+=========================
+mozart_piano_sonatas: k-533-1
+--------------------------------
+100 (249) } (PAC with localkey V)
+111  (258) }{ (moving through localkey v and ii, cadential stuff in ii)
+
+307 { (I-V stuff, ending in I)
+315 { (empty row, then starts on IV)
+

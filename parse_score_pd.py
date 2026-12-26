@@ -111,7 +111,7 @@ def load_metadata(cur_folder, alt_name = False):
     df['is_major'] = df['annotated_key'].map(is_major)
     stats = {{True: 'major', False: 'minor'}[x]: y for (x,y) in df['is_major'].value_counts().to_dict().items()}
     num_pieces = len(df)
-    return df, num_pieces, stats
+    return {'df': df, 'num_pieces': num_pieces, 'stats': stats}
 
 
 def get_reldirs(piece):
@@ -134,11 +134,26 @@ def load_piece(filestr, filedir, piece, piece_idx):
     df = assign_piece_and_idx(df, piece, piece_idx)
     return df, len(df)
 
-def load_all(metadata,root_folder):
-    dfs = {k: None for k in tsv_keys}
-    lengths = {k: [] for k in tsv_keys} 
+
+def load_all(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','chords','meas'], get_unfolded = True):
+    dfs = {}
     for i,piece in enumerate(metadata['piece']):
-        pathdict = get_reldirs(piece)
+        pathdict = {k:v for (k,v) in get_reldirs(piece).items()}
+        dfs[piece] = {k:ms3p.load_tsv(os.path.join(root_folder, v)) for (k,v) in pathdict.items() if k in want_tsv}
+        if get_unfolded == True:
+            if 'meas' not in dfs[piece].keys():
+                dfs[piece]['meas'] = ms3p.load_tsv(os.path.join(root_folder, pathdict['meas']))
+            for tsv in ['notes', 'chords', 'harm']:
+                if tsv in want_tsv:
+                    dfs[piece][f'u_{tsv}'] = ms3p.get_unfolded_version(dfs[piece][tsv], dfs[piece]['meas']) 
+    return dfs 
+
+
+def load_all_concat(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','chords','meas']):
+    dfs = {k: None for k in tsv_keys if k in want_tsv}
+    lengths = {k: [] for k in tsv_keys if k in want_tsv} 
+    for i,piece in enumerate(metadata['piece']):
+        pathdict = {k:v for (k,v) in get_reldirs(piece).items() if k in want_tsv}
         _dfs = {k: load_piece(relpath, root_folder, piece, i) for (k,relpath) in pathdict.items()}
         if i == 0:
             for k, _dftup in _dfs.items():
@@ -150,7 +165,7 @@ def load_all(metadata,root_folder):
                 lengths[k].append(_dftup[1])
     for k, _df in dfs.items():
         dfs[k] = dfs[k].reset_index(drop=True)
-    return dfs, lengths
+    return {'dfs': dfs, 'lengths': lengths}
 
 #moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
 #bt, bt_len = load_all(metadata_bt, BT_FOLDER)
@@ -173,6 +188,7 @@ print(train, valid, test)
 
 
 np_rng = np.random.default_rng(seed=SEED)
+"""
 want_scores = ["beethoven_piano_sonatas-main", "ABC-main", "mozart_piano_sonatas-main"]
 
 splits = {k:prepare_hmm_data(
@@ -180,7 +196,6 @@ splits = {k:prepare_hmm_data(
     train_pct = TRAIN_PCT, test_pct = TEST_PCT)
           for (k,v) in metadata.items() if k in want_scores} 
 
-"""
 for k,v in splits.items():
     print(k)
     print('train', len(v['metadata']['train']))
