@@ -97,6 +97,24 @@ def prepare_hmm_data(metadata_df,ds_folder, rng, train_pct = 0.5, test_pct = 0.2
     harmony_dfs = {k:prepare_harmony_data(df, ds_folder) for (k,df) in split_dfs.items()}
     return {'metadata': split_dfs, 'harmony': harmony_dfs}
 
+def assign_phrase_ids_curly(unfolded_harm):
+    phrase_beg_truth = (unfolded_harm['phraseend'] == '{') | (unfolded_harm['phraseend'] == '}{')
+    # places where beg and end of phrase same row ( }{ )
+    phrase_elisions_truth = unfolded_harm['phraseend'] == '}{'
+    # get phrase_ids
+    phrase_beg = unfolded_harm.loc[phrase_beg_truth]['phraseend'].to_frame()
+    num_rows = unfolded_harm.shape[0]
+    phrase_beg_idxs = phrase_beg.index.to_numpy()
+    num_phrases = phrase_beg_idxs.shape[0]
+    phrase_lens = np.diff(np.concat((phrase_beg_idxs, np.array([num_rows]))))
+    phrase_id = np.repeat(np.arange(num_phrases), phrase_lens)
+    # get phrase elisions
+    is_phrase_elision = np.repeat(False, num_rows)
+    phrase_elisions = unfolded_harm.loc[phrase_elisions_truth]['phraseend'].to_frame()
+    is_phrase_elision[phrase_elisions.index] = True
+    new_rows = {'phrase_id': phrase_id, 'is_phrase_elision': is_phrase_elision}
+    return unfolded_harm.assign(**new_rows)
+
 
 
 
