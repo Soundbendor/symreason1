@@ -1,0 +1,110 @@
+ABC-main n01op18-1_01
+ABC-main n01op18-1_02
+ABC-main n01op18-1_03
+======
+want 381 actual 364
+======
+ABC-main n01op18-1_04
+ABC-main n02op18-2_01
+ABC-main n02op18-2_02
+ABC-main n02op18-2_03
+======
+want 266 actual 259
+======
+ABC-main n02op18-2_04
+ABC-main n03op18-3_01
+ABC-main n03op18-3_02
+ABC-main n03op18-3_03
+ABC-main n03op18-3_04
+ABC-main n04op18-4_01
+ABC-main n04op18-4_02
+ABC-main n04op18-4_03
+ABC-main n04op18-4_04
+ABC-main n05op18-5_01
+ABC-main n05op18-5_02
+ABC-main n05op18-5_03
+ABC-main n05op18-5_04
+ABC-main n06op18-6_01
+ABC-main n06op18-6_02
+ABC-main n06op18-6_03
+ABC-main n06op18-6_04
+ABC-main n07op59-1_01
+ABC-main n07op59-1_02
+ABC-main n07op59-1_03
+ABC-main n07op59-1_04
+ABC-main n08op59-2_01
+ABC-main n08op59-2_02
+ABC-main n08op59-2_03
+======
+want 328 actual 327
+======
+ABC-main n08op59-2_04
+ABC-main n09op59-3_01
+ABC-main n09op59-3_02
+ABC-main n09op59-3_03
+======
+want 277 actual 250
+======
+ABC-main n09op59-3_04
+ABC-main n10op74_01
+ABC-main n10op74_02
+ABC-main n10op74_03
+======
+want 534 actual 406
+======
+ABC-main n10op74_04
+ABC-main n11op95_01
+ABC-main n11op95_02
+======
+want 352 actual 351
+======
+ABC-main n11op95_03
+ABC-main n11op95_04
+ABC-main n12op127_01
+ABC-main n12op127_02
+ABC-main n12op127_03
+ABC-main n12op127_04
+ABC-main n13op130_01
+ABC-main n13op130_02
+ABC-main n13op130_03
+ABC-main n13op130_04
+ABC-main n13op130_05
+======
+want 188 actual 187
+======
+ABC-main n13op130_06
+ABC-main n14op131_01
+ABC-main n14op131_02
+ABC-main n14op131_03
+======
+want 29 actual 8
+======
+ABC-main n14op131_04
+ABC-main n14op131_05
+======
+want 649 actual 648
+======
+ABC-main n14op131_07
+ABC-main n15op132_01
+ABC-main n15op132_02
+ABC-main n15op132_03
+ABC-main n15op132_04
+======
+want 194 actual 144
+======
+ABC-main n15op132_05
+ABC-main n16op135_01
+ABC-main n16op135_02
+ABC-main n16op135_03
+ABC-main n16op135_04
+mozart_piano_sonatas-main K533-1
+======
+(495, '}')
+(505, '}{')
+(553, '{')
+(561, '{')
+(831, '}')
+(841, '}{')
+(889, '{')
+(897, '{')
+======

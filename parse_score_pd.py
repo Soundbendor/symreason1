@@ -97,6 +97,7 @@ def prepare_hmm_data(metadata_df,ds_folder, rng, train_pct = 0.5, test_pct = 0.2
     harmony_dfs = {k:prepare_harmony_data(df, ds_folder) for (k,df) in split_dfs.items()}
     return {'metadata': split_dfs, 'harmony': harmony_dfs}
 
+# see https://dcmlab.github.io/standards/build/html/reference/specs.html#structure-of-the-regex
 def assign_phrase_ids_curly(unfolded_harm):
     phrase_beg_truth = (unfolded_harm['phraseend'] == '{') | (unfolded_harm['phraseend'] == '}{')
     # places where beg and end of phrase same row ( }{ )
@@ -114,8 +115,6 @@ def assign_phrase_ids_curly(unfolded_harm):
     is_phrase_elision[phrase_elisions.index] = True
     new_rows = {'phrase_id': phrase_id, 'is_phrase_elision': is_phrase_elision}
     return unfolded_harm.assign(**new_rows)
-
-
 
 
 def load_metadata(cur_folder, alt_name = False):
