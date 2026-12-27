@@ -9,4 +9,30 @@ mozart_piano_sonatas: k-533-1
 
 307 { (I-V stuff, ending in I)
 315 { (empty row, then starts on IV)
+=============================
+ABC
+-------------------
+one-row left out phrases
+----------------
+n14op131_05
+
+penultimate phrase ends on I, last chord is V/vi
+
+n11op95_02
+
+penultimate phrase ends on I, last chord is viio65/V
+
+n13op130_05
+
+penultimate phrase ends on I, last chord is I
+
+n08op59-2_03
+
+penultimate phrase ends on i, last chord is i
+-------------------------------------------
+
+multiple-row left out phrases
+
+
+
 

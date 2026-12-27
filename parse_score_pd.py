@@ -113,8 +113,42 @@ def assign_phrase_ids_curly(unfolded_harm):
     is_phrase_elision = np.repeat(False, num_rows)
     phrase_elisions = unfolded_harm.loc[phrase_elisions_truth]['phraseend'].to_frame()
     is_phrase_elision[phrase_elisions.index] = True
-    new_rows = {'phrase_id': phrase_id, 'is_phrase_elision': is_phrase_elision}
+    # add orphaned phrases (more useful for \\ style)
+
+    is_orphaned = np.repeat(False, num_rows)
+    new_rows = {'phrase_id': phrase_id, 'is_phrase_elision': is_phrase_elision, 'is_orphaned': is_orphaned}
     return unfolded_harm.assign(**new_rows)
+
+def assign_phrase_ids_backslash(unfolded_harm):
+    # need to escape each \
+    phrase_beg_truth = (unfolded_harm['phraseend'] == '\\\\')
+    # get phrase_ids
+    phrase_beg = unfolded_harm.loc[phrase_beg_truth]['phraseend'].to_frame()
+    num_rows = unfolded_harm.shape[0]
+    # \\ marks the end of phrases, so need to increment indices by 1
+    # since ends of phrases are marked, need to add zero at beginning
+    _phrase_beg_idxs = np.concat(([0], phrase_beg.index.to_numpy() + 1))
+    # if orphaned last rows without ending \\, add ending phrase
+    orphaned_rows = num_rows != _phrase_beg_idxs[-1]
+    phrase_beg_idxs = None
+    if orphaned_rows == True:
+        phrase_beg_idxs = np.concat((_phrase_beg_idxs, [num_rows]))
+    else:
+        phrase_beg_idxs = _phrase_beg_idxs
+    num_phrases = phrase_beg_idxs.shape[0]
+    phrase_lens = np.diff(phrase_beg_idxs)
+    phrase_id = np.repeat(np.arange(num_phrases), phrase_lens)
+    # phrase elisions (more useful for curly style)
+    is_phrase_elision = np.repeat(False, num_rows)
+    # mark orphaned phrase rows if last row is not \\
+    is_orphaned = np.repeat(False, num_rows)
+    if orphaned_rows == True:
+        last_phrase_idxs = np.where(phrase_id == phrase_idx.max())
+        is_orphaned[last_phrase_idxs] = True
+
+    new_rows = {'phrase_id': phrase_id, 'is_phrase_elision': is_phrase_elision, 'is_orphaned': is_orphaned}
+    return unfolded_harm.assign(**new_rows)
+
 
 
 def load_metadata(cur_folder, alt_name = False):
