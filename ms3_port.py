@@ -861,4 +861,5 @@ def unfold_repeats(
 
 def get_unfolded_version(original_df, meas_df):
     cur_meas_table = make_playthrough_info(meas_df)
-    return unfold_repeats(original_df, cur_meas_table)
+    cur_unfold = unfold_repeats(original_df, cur_meas_table)
+    return cur_unfold

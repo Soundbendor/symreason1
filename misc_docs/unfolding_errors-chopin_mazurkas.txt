@@ -1,0 +1,40 @@
+Error in the repeat structure: Did not reach the stopping value -1 in measures.next:
+mc
+1      (2,)
+2      (3,)
+3      (4,)
+4      (5,)
+5      (6,)
+6      (7,)
+7      (8,)
+8      (9,)
+9     (10,)
+10    (11,)
+11    (12,)
+12    (13,)
+13    (14,)
+14    (15,)
+15    (16,)
+16    (17,)
+17    (18,)
+18    (19,)
+19    (20,)
+20     (5,)
+Name: next, dtype: object
+cannot unfold BI61-5op07-5
+Error in the repeat structure: Did not reach the stopping value -1 in measures.next:
+mc
+1         (2,)
+2         (3,)
+3         (4,)
+4         (5,)
+5         (6,)
+        ...   
+82       (83,)
+83    (84, 85)
+84       (60,)
+85       (86,)
+86        (3,)
+Name: next, Length: 86, dtype: object
+cannot unfold BI77-3op17-3
+

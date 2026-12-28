@@ -196,7 +196,10 @@ def load_all(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','chords',
                 dfs[piece]['meas'] = ms3p.load_tsv(os.path.join(root_folder, pathdict['meas']))
             for tsv in ['notes', 'chords', 'harm']:
                 if tsv in want_tsv:
-                    dfs[piece][f'u_{tsv}'] = ms3p.get_unfolded_version(dfs[piece][tsv], dfs[piece]['meas']) 
+                    try:
+                        dfs[piece][f'u_{tsv}'] = ms3p.get_unfolded_version(dfs[piece][tsv], dfs[piece]['meas']) 
+                    except:
+                        print(f'cannot unfold {piece}')
     return dfs 
 
 
