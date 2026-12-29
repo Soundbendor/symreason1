@@ -14,6 +14,13 @@ DS_FOLDER = os.path.expanduser("~/ds/dcml")
 
 datasets  = os.listdir(DS_FOLDER)
 
+# mc: next corrections for measures.tsv
+# with some help from gemini
+corrections = {'chopin_mazurkas':
+               {'BI77-3op17-3': {41: (42,43,42), 42: (18, -1)},
+                'BI61-5op07-5': {20: (5,-1)}
+                }
+               }
 
 
 # https://johentsch.github.io/ms3/build/html/manual/index.html
@@ -185,12 +192,27 @@ def load_piece(filestr, filedir, piece, piece_idx):
     df = assign_piece_and_idx(df, piece, piece_idx)
     return df, len(df)
 
+def get_ds_name(root_folder):
+    ds_name = root_folder.split(os.sep)[-1].split('-')[0]
+    return ds_name
+
+def piece_make_corrections(cur_df, ds_name, piece):
+    if ds_name in corrections.keys():
+        if piece in corrections[ds_name].keys():
+            for (mc,next_tup) in corrections[ds_name][piece].items():
+                cur_df.loc[cur_df['mc'] == mc, 'next'] = [next_tup]
+    return cur_df
+
 
 def load_all(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','chords','meas'], get_unfolded = True):
     dfs = {}
+    ds_name = get_ds_name(root_folder)
     for i,piece in enumerate(metadata['piece']):
         pathdict = {k:v for (k,v) in get_reldirs(piece).items()}
         dfs[piece] = {k:ms3p.load_tsv(os.path.join(root_folder, v)) for (k,v) in pathdict.items() if k in want_tsv}
+        for tsv in ['meas']:
+            if tsv in want_tsv:
+                dfs[piece]['meas'] = piece_make_corrections(dfs[piece]['meas'], ds_name, piece)
         if get_unfolded == True:
             if 'meas' not in dfs[piece].keys():
                 dfs[piece]['meas'] = ms3p.load_tsv(os.path.join(root_folder, pathdict['meas']))
