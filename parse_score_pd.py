@@ -245,7 +245,7 @@ def load_all_concat(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','c
 
 #moz, moz_len = load_all(metadata_moz, MOZ_FOLDER)
 #bt, bt_len = load_all(metadata_bt, BT_FOLDER)
-metadata = {d:load_metadata(os.path.join(DS_FOLDER, d), 'debussy' in d) for d in datasets}
+metadata = {d:load_metadata(os.path.join(DS_FOLDER, d)) for d in datasets}
 
 """
 train = 0
