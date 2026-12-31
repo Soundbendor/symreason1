@@ -52,6 +52,18 @@ tsv_keys = ['harm', 'uharm', 'notes', 'chords', 'meas']
 
 is_major = lambda x: True if (ord(x[0]) >= ord('A') and ord(x[0]) <= ord('G')) else False
 
+def get_ds_name(root_folder):
+    ds_name = root_folder.split(os.sep)[-1].split('-')[0]
+    return ds_name
+
+
+
+def add_phrase_in_unfolded(ds_name, piece, unfolded_harm):
+    if ds_name == 'chopin_mazurkas':
+        if piece == 'BI61-5op07-5':
+            # mc = 5, mc_playthrough = 21, mn_playthrough = 5b, quarterbeats = 12, mc_onset = 0
+            unfolded_harm.loc[(unfolded_harm['mn_playthrough']) & (unfolded_harm['mc_onset'] == 0), 'phraseend'] = '{'
+    return unfolded_harm
 
 def get_split_idxs(np_arr, train_pct = 0.5, test_pct = 0.25):
     num = np_arr.shape[0]
@@ -192,10 +204,6 @@ def load_piece(filestr, filedir, piece, piece_idx):
     df = assign_piece_and_idx(df, piece, piece_idx)
     return df, len(df)
 
-def get_ds_name(root_folder):
-    ds_name = root_folder.split(os.sep)[-1].split('-')[0]
-    return ds_name
-
 def piece_make_corrections(cur_df, ds_name, piece):
     if ds_name in corrections.keys():
         if piece in corrections[ds_name].keys():
@@ -220,6 +228,8 @@ def load_all(metadata,root_folder, want_tsv = ['harm','uharm', 'notes','chords',
                 if tsv in want_tsv:
                     try:
                         dfs[piece][f'u_{tsv}'] = ms3p.get_unfolded_version(dfs[piece][tsv], dfs[piece]['meas']) 
+                        if tsv == 'harm':
+                            dfs[piece]['u_harm'] = add_phrase_in_unfolded(ds_name, piece, dfs[piece]['u_harm'])
                     except:
                         print(f'cannot unfold {piece}')
     return dfs 

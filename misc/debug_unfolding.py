@@ -12,6 +12,9 @@ for (k,v) in PSP.metadata.items():
     except:
         print(k)
 """
+"""
 for (k,v) in PSP.metadata.items():
     cur_df = PSP.load_all(v['df'], os.path.join(PSP.DS_FOLDER, k), want_tsv=['meas','harm'])
+"""
+dfs = {k: PSP.load_all(v['df'], os.path.join(PSP.DS_FOLDER, k), want_tsv=['meas','harm']) for (k,v) in PSP.metadata.items()}
 
